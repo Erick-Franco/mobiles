@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="0dp"
+    android:background="@drawable/widget_background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/header_background"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/widget_dia"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Martes"
+            android:textSize="22sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:gravity="center"/>
+
+        <TextView
+            android:id="@+id/widget_fecha"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="30 de Septiembre"
+            android:textSize="13sp"
+            android:textColor="#F0F0F0"
+            android:gravity="center"
+            android:layout_marginTop="4dp"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📚 Próximas Clases"
+            android:textSize="15sp"
+            android:textColor="#4CAF50"
+            android:textStyle="bold"
+            android:paddingBottom="8dp"/>
+
+        <TextView
+            android:id="@+id/widget_cursos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Cargando cursos..."
+            android:textSize="14sp"
+            android:textColor="#FFFFFF"
+            android:paddingBottom="16dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📅 Eventos de Hoy"
+            android:textSize="15sp"
+            android:textColor="#2196F3"
+            android:textStyle="bold"
+            android:paddingBottom="6dp"/>
+
+        <TextView
+            android:id="@+id/widget_eventos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Cargando eventos..."
+            android:textSize="13sp"
+            android:textColor="#CCCCCC"/>
+
+        <TextView
+            android:id="@+id/widget_ultima_actualizacion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textSize="10sp"
+            android:textColor="#757575"
+            android:gravity="center"
+            android:paddingTop="12dp"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#2A2A2A"
+        android:padding="12dp"
+        android:layout_marginBottom="12dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📚 Próximas Clases"
+            android:textSize="15sp"
+            android:textColor="#4CAF50"
+            android:textStyle="bold"
+            android:paddingBottom="8dp"/>
+
+        <!-- id corregido -->
+        <TextView
+            android:id="@+id/widget_cursos2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Cargando cursos..."
+            android:textSize="14sp"
+            android:textColor="#FFFFFF"/>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,21 @@
+{
+  "de": [
+    "google_login"
+  ],
+
+  "fr": [
+    "google_login"
+  ],
+
+  "it": [
+    "google_login"
+  ],
+
+  "ja": [
+    "google_login"
+  ],
+
+  "nl": [
+    "google_login"
+  ]
+}
