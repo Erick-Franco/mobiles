@@ -194,7 +194,9 @@ class _EventsScreenState extends State<EventsScreen>
                               children: [
                                 _buildAnimatedTextField(
                                   controller: tituloCtrl,
-                                  label: AppLocalizations.of(context)!.title_label,
+                                  label: AppLocalizations.of(
+                                    context,
+                                  )!.title_label,
                                   icon: Icons.title,
                                   delay: 100,
                                   themeProvider: themeProvider,
@@ -202,7 +204,9 @@ class _EventsScreenState extends State<EventsScreen>
                                 const SizedBox(height: 16),
                                 _buildAnimatedTextField(
                                   controller: descCtrl,
-                                  label: AppLocalizations.of(context)!.description,
+                                  label: AppLocalizations.of(
+                                    context,
+                                  )!.description,
                                   icon: Icons.description,
                                   maxLines: 3,
                                   delay: 200,
@@ -374,7 +378,11 @@ class _EventsScreenState extends State<EventsScreen>
                                               color: Colors.white,
                                             ),
                                             SizedBox(width: 8),
-                                            Text(AppLocalizations.of(context)!.title_required),
+                                            Text(
+                                              AppLocalizations.of(
+                                                context,
+                                              )!.title_required,
+                                            ),
                                           ],
                                         ),
                                         backgroundColor: Colors.orange.shade600,
@@ -536,8 +544,12 @@ class _EventsScreenState extends State<EventsScreen>
                           selected: isSelected,
                           label: Text(
                             minutos < 60
-                                ? AppLocalizations.of(context)!.minutesBefore(minutos)
-                                : AppLocalizations.of(context)!.hoursBefore(minutos ~/ 60),
+                                ? AppLocalizations.of(
+                                    context,
+                                  )!.minutesBefore(minutos)
+                                : AppLocalizations.of(
+                                    context,
+                                  )!.hoursBefore(minutos ~/ 60),
                             style: TextStyle(
                               color: isSelected
                                   ? (themeProvider.isDarkMode
@@ -1355,82 +1367,38 @@ class _EventsScreenState extends State<EventsScreen>
                       ],
                     ),
                   ),
-                  Row(
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.green.shade400,
-                              Colors.green.shade600,
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(15),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.green.shade200,
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: ElevatedButton.icon(
-                          onPressed: () => _showCreateOrEditDialog(),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 12,
-                            ),
-                          ),
-                          icon: const Icon(Icons.add, color: Colors.white),
-                          label: Text(
-                            AppLocalizations.of(context)!.newEvent,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        decoration: BoxDecoration(
+                  Container(
+                    decoration: BoxDecoration(
+                      color: themeProvider.isDarkMode
+                          ? themeProvider.cardBackgroundColor
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                      boxShadow: [
+                        BoxShadow(
                           color: themeProvider.isDarkMode
-                              ? themeProvider.cardBackgroundColor
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(15),
-                          boxShadow: [
-                            BoxShadow(
-                              color: themeProvider.isDarkMode
-                                  ? themeProvider.cardBorderColor.withOpacity(
-                                      0.3,
-                                    )
-                                  : Colors.grey.shade200,
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                              ? themeProvider.cardBorderColor.withOpacity(0.3)
+                              : Colors.grey.shade200,
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
                         ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => setState(() {}),
-                            borderRadius: BorderRadius.circular(15),
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Icon(
-                                Icons.refresh,
-                                color: themeProvider.isDarkMode
-                                    ? const Color(0xFF6C757D)
-                                    : Colors.deepPurple.shade400,
-                              ),
-                            ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => setState(() {}),
+                        borderRadius: BorderRadius.circular(15),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Icon(
+                            Icons.refresh,
+                            color: themeProvider.isDarkMode
+                                ? const Color(0xFF6C757D)
+                                : Colors.deepPurple.shade400,
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -1511,7 +1479,9 @@ class _EventsScreenState extends State<EventsScreen>
                                 ),
                               ),
                               content: Text(
-                                AppLocalizations.of(context)!.confirmDeleteEventBody2,
+                                AppLocalizations.of(
+                                  context,
+                                )!.confirmDeleteEventBody2,
                                 style: TextStyle(
                                   color: themeProvider.isDarkMode
                                       ? themeProvider.primaryTextColor
@@ -1743,7 +1713,9 @@ class _EventsScreenState extends State<EventsScreen>
                                 const SizedBox(height: 8),
                                 Text(
                                   ev.descripcion.isEmpty
-                                      ? AppLocalizations.of(context)!.no_description
+                                      ? AppLocalizations.of(
+                                          context,
+                                        )!.no_description
                                       : ev.descripcion,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -1799,7 +1771,13 @@ class _EventsScreenState extends State<EventsScreen>
                                           ),
                                           const SizedBox(width: 6),
                                           Text(
-                                            isPast ? AppLocalizations.of(context)!.past_label : AppLocalizations.of(context)!.upcoming_label,
+                                            isPast
+                                                ? AppLocalizations.of(
+                                                    context,
+                                                  )!.past_label
+                                                : AppLocalizations.of(
+                                                    context,
+                                                  )!.upcoming_label,
                                             style: TextStyle(
                                               color: isPast
                                                   ? (themeProvider.isDarkMode
@@ -1906,7 +1884,9 @@ class _EventsScreenState extends State<EventsScreen>
                                       ),
                                       const SizedBox(width: 8),
                                       Text(
-                                        AppLocalizations.of(context)!.notifications,
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.notifications,
                                         style: TextStyle(
                                           color: themeProvider.isDarkMode
                                               ? themeProvider.primaryTextColor
@@ -2298,7 +2278,9 @@ class _EventsScreenState extends State<EventsScreen>
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      AppLocalizations.of(context)!.create_first_event,
+                                      AppLocalizations.of(
+                                        context,
+                                      )!.create_first_event,
                                       style: TextStyle(
                                         fontSize: 16,
                                         color: themeProvider.isDarkMode

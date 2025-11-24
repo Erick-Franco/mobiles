@@ -377,12 +377,13 @@ class HorarioProvider extends ChangeNotifier {
     _setLoading(true);
 
     try {
+      // Llamar solo una vez - compartirHorarioPorLink ya hace todo el trabajo
       await ShareService.compartirHorarioPorLink(_horarioActivo!);
       _clearError();
       print('✅ Horario compartido por link');
 
-      final shareId = await ShareService.compartirHorario(_horarioActivo!);
-      return shareId;
+      // No retornamos shareId porque ya se compartió el link
+      return null;
     } catch (e, stackTrace) {
       print('❌ Error al compartir horario: $e');
       print('📍 Stack trace: $stackTrace');

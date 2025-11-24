@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'dart:ui' as ui;
+import 'dart:convert';
 import '../models/evento.dart';
 import '../models/horario.dart';
 import '../providers/theme_provider.dart';
@@ -15,7 +16,6 @@ import 'qr_display_screen.dart';
 import 'qr_scanner_screen.dart';
 import '../services/share_service.dart';
 import '../generated/app_localizations.dart';
- 
 
 typedef VoidCallbackInt = void Function(int index);
 
@@ -155,8 +155,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
   }
 
-
-
   // Diálogo de carga adaptativo al tema - FONDOS SÓLIDOS
   void _mostrarDialogoCarga(String mensaje) {
     final themeProvider = context.read<ThemeProvider>();
@@ -258,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                  child: Text(
+                child: Text(
                   AppLocalizations.of(context)!.cancel,
                   style: TextStyle(color: themeProvider.secondaryTextColor),
                 ),
@@ -297,6 +295,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   void _mostrarOpcionesCompartir(HorarioProvider horarioProvider) {
+    // Validar que hay horario activo
+    if (horarioProvider.horarioActivo == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.noSchedulesCreated),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -333,7 +342,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 child: const Icon(Icons.link, color: Colors.blue),
               ),
               title: Text(AppLocalizations.of(context)!.share_by_link),
-              subtitle: Text(AppLocalizations.of(context)!.share_by_link_subtitle),
+              subtitle: Text(
+                AppLocalizations.of(context)!.share_by_link_subtitle,
+              ),
               onTap: () async {
                 Navigator.pop(context);
                 await _compartirPorLink(horarioProvider);
@@ -350,7 +361,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 child: const Icon(Icons.qr_code, color: Colors.green),
               ),
               title: Text(AppLocalizations.of(context)!.generate_qr),
-              subtitle: Text(AppLocalizations.of(context)!.generate_qr_subtitle),
+              subtitle: Text(
+                AppLocalizations.of(context)!.generate_qr_subtitle,
+              ),
               onTap: () async {
                 Navigator.pop(context);
                 await _mostrarQR(horarioProvider);
@@ -364,7 +377,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _compartirPorLink(HorarioProvider horarioProvider) async {
-  _mostrarDialogoCarga(AppLocalizations.of(context)!.sharing_schedule);
+    _mostrarDialogoCarga(AppLocalizations.of(context)!.sharing_schedule);
 
     try {
       await horarioProvider.compartirHorarioPorLink();
@@ -398,7 +411,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _mostrarQR(HorarioProvider horarioProvider) async {
-  _mostrarDialogoCarga(AppLocalizations.of(context)!.generating_qr);
+    _mostrarDialogoCarga(AppLocalizations.of(context)!.generating_qr);
 
     try {
       final qrData = await horarioProvider.generarQRHorario();
@@ -416,10 +429,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         return;
       }
 
-      final linkId = await ShareService.compartirHorario(
-        horarioProvider.horarioActivo!,
-      );
-      final link = ShareService.generarLinkHorario(linkId);
+      // Extraer shareId del qrData JSON en lugar de llamar de nuevo a compartirHorario
+      final qrDataMap = jsonDecode(qrData);
+      final shareId = qrDataMap['shareId'] as String;
+      final link = ShareService.generarLinkHorario(shareId);
 
       if (!mounted) return;
 
@@ -562,7 +575,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 ),
                                 const SizedBox(height: 16),
                                 Text(
-                                  AppLocalizations.of(context)!.noSchedulesCreated,
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.noSchedulesCreated,
                                   style: TextStyle(
                                     fontSize: 16,
                                     color: themeProvider.dialogTextColor,
@@ -669,7 +684,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                           );
                                           final messenger =
                                               ScaffoldMessenger.of(context);
-                                          final localizations = AppLocalizations.of(context)!;
+                                          final localizations =
+                                              AppLocalizations.of(context)!;
 
                                           // 2️⃣ Mostrar diálogo de carga ANTES de cerrar
                                           showDialog(
@@ -739,15 +755,24 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                       const SizedBox(
                                                         height: 24,
                                                       ),
-                            Text(
-                              localizations.changingTo(horarioSeleccionado.nombre),
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: themeProvider.isDarkMode ? Colors.white : Colors.black87,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
+                                                      Text(
+                                                        localizations.changingTo(
+                                                          horarioSeleccionado
+                                                              .nombre,
+                                                        ),
+                                                        style: TextStyle(
+                                                          fontSize: 18,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color:
+                                                              themeProvider
+                                                                  .isDarkMode
+                                                              ? Colors.white
+                                                              : Colors.black87,
+                                                        ),
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                      ),
                                                     ],
                                                   ),
                                                 ),
@@ -779,9 +804,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                             // 8️⃣ Mostrar éxito
                                             messenger.showSnackBar(
                                               SnackBar(
-                                                content: Text(localizations.scheduleActivated(horarioSeleccionado.nombre)),
+                                                content: Text(
+                                                  localizations
+                                                      .scheduleActivated(
+                                                        horarioSeleccionado
+                                                            .nombre,
+                                                      ),
+                                                ),
                                                 backgroundColor: Colors.green,
-                                                duration: const Duration(seconds: 2),
+                                                duration: const Duration(
+                                                  seconds: 2,
+                                                ),
                                               ),
                                             );
                                           } catch (e) {
@@ -792,7 +825,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
                                             messenger.showSnackBar(
                                               SnackBar(
-                                                content: Text(localizations.errorChangingSchedule(e.toString())),
+                                                content: Text(
+                                                  localizations
+                                                      .errorChangingSchedule(
+                                                        e.toString(),
+                                                      ),
+                                                ),
                                                 backgroundColor: Colors.red,
                                               ),
                                             );
@@ -878,7 +916,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                       BorderRadius.circular(20),
                                                 ),
                                                 child: Text(
-                                                  AppLocalizations.of(context)!.active,
+                                                  AppLocalizations.of(
+                                                    context,
+                                                  )!.active,
                                                   style: const TextStyle(
                                                     color: Colors.white,
                                                     fontSize: 11,
@@ -903,7 +943,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                               ),
                                         ),
                                         const SizedBox(height: 8),
-                                          Text(
+                                        Text(
                                           '$porcentaje% ${AppLocalizations.of(context)!.completed} • $slotsOcupados/$totalSlots ${AppLocalizations.of(context)!.classes}',
                                           style: TextStyle(
                                             fontSize: 12,
@@ -1211,7 +1251,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                           children: [
                                             const Icon(Icons.swap_horiz),
                                             const SizedBox(width: 8),
-                                            Text(AppLocalizations.of(context)!.changeSchedule),
+                                            Text(
+                                              AppLocalizations.of(
+                                                context,
+                                              )!.changeSchedule,
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -1221,7 +1265,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                           children: [
                                             const Icon(Icons.clear_all),
                                             const SizedBox(width: 8),
-                                            Text(AppLocalizations.of(context)!.clearSchedule),
+                                            Text(
+                                              AppLocalizations.of(
+                                                context,
+                                              )!.clearSchedule,
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -1231,7 +1279,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                           children: [
                                             const Icon(Icons.add),
                                             const SizedBox(width: 8),
-                                            Text(AppLocalizations.of(context)!.newSchedule),
+                                            Text(
+                                              AppLocalizations.of(
+                                                context,
+                                              )!.newSchedule,
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -1245,7 +1297,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                               color: Colors.blue,
                                             ),
                                             const SizedBox(width: 8),
-                                            Text(AppLocalizations.of(context)!.shareSchedule),
+                                            Text(
+                                              AppLocalizations.of(
+                                                context,
+                                              )!.shareSchedule,
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -1258,7 +1314,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                               color: Colors.green,
                                             ),
                                             const SizedBox(width: 8),
-                                            Text(AppLocalizations.of(context)!.scanQr),
+                                            Text(
+                                              AppLocalizations.of(
+                                                context,
+                                              )!.scanQr,
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -1516,13 +1576,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                               ],
                                             ),
                                           ),
-                  ...diasSemanaLocalized.map((dia) {
-                                  // Convertir el día mostrado (localizado)
-                                  // a la forma canónica usada internamente
-                                  final diaCanon =
-                                    HorarioService.canonicalDia(dia);
-                                  final materia = horarioProvider
-                                    .obtenerMateria(diaCanon, hora);
+                                          ...diasSemanaLocalized.map((dia) {
+                                            // Convertir el día mostrado (localizado)
+                                            // a la forma canónica usada internamente
+                                            final diaCanon =
+                                                HorarioService.canonicalDia(
+                                                  dia,
+                                                );
+                                            final materia = horarioProvider
+                                                .obtenerMateria(diaCanon, hora);
                                             final tieneMateria =
                                                 materia != null;
 
@@ -1651,12 +1713,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                               ),
                                                           onTap: () =>
                                                               _mostrarDialogoAgregarMateria(
-                                                                HorarioService.canonicalDia(dia),
+                                                                HorarioService.canonicalDia(
+                                                                  dia,
+                                                                ),
                                                                 hora,
                                                               ),
-                                  onLongPress:
-                                tieneMateria
-                                ? () async {
+                                                          onLongPress:
+                                                              tieneMateria
+                                                              ? () async {
                                                                   final confirm = await showDialog<bool>(
                                                                     context:
                                                                         context,
@@ -1719,13 +1783,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                                   );
                                                                   if (confirm ==
                                                                       true) {
-                                                                    horarioProvider
-                                                                        .removerMateria(
-                                                                          dia:
-                                                                              HorarioService.canonicalDia(dia),
-                                                                          hora:
-                                                                              hora,
-                                                                        );
+                                                                    horarioProvider.removerMateria(
+                                                                      dia:
+                                                                          HorarioService.canonicalDia(
+                                                                            dia,
+                                                                          ),
+                                                                      hora:
+                                                                          hora,
+                                                                    );
                                                                     _actualizarWidget();
                                                                   }
                                                                 }
