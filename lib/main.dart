@@ -12,9 +12,14 @@ import 'generated/app_localizations.dart';
 import 'services/notification_service.dart';
 // NUEVO: Servicio de widgets
 import 'services/widget_service.dart';
+// NUEVO: Servicio de deeplinks
+import 'services/deeplink_service.dart';
+// Servicio de compartir
+import 'services/share_service.dart';
 
 // Modelo y Provider
 import 'models/evento.dart';
+import 'models/horario.dart';
 import 'providers/event_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/horario_provider.dart';
@@ -30,6 +35,9 @@ import 'screens/world_screen.dart';
 import 'screens/settings_screen.dart';
 // Import de la pantalla de login
 import 'auth/login_screen.dart';
+
+// Variable global para manejar deeplinks
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   // Capturar errores globales
@@ -54,11 +62,196 @@ void main() async {
     // Inicializar servicio de notificaciones
     await NotificationService.initialize();
     print('✅ Servicio de notificaciones inicializado');
+
+    // NUEVO: Inicializar servicio de deeplinks
+    await DeeplinkService.initialize(_handleDeeplink);
+    print('✅ Servicio de deeplinks inicializado');
   } catch (e) {
     print('❌ Error al inicializar Firebase: $e');
   }
 
   runApp(const MyApp());
+}
+
+/// Handler para procesar deeplinks
+Future<void> _handleDeeplink(String type, String id) async {
+  print('🔗 Manejando deeplink: type=$type, id=$id');
+
+  // Navegar al contexto que podamos obtener
+  final context = navigatorKey.currentContext;
+  if (context == null) {
+    print('⚠️ No hay contexto disponible para navegar');
+    return;
+  }
+
+  try {
+    if (type == 'horario') {
+      print('📚 Importando horario compartido: $id');
+      
+      // Obtener el horario compartido
+      final horario = await ShareService.obtenerHorarioCompartido(id);
+      
+      if (horario != null) {
+        // Mostrar diálogo de opciones de importación
+        if (context.mounted) {
+          _mostrarDialogoImportarHorario(context, id, horario);
+        }
+      } else {
+        _mostrarMensajeError(context, 'No se pudo obtener el horario compartido');
+      }
+    } else if (type == 'evento') {
+      print('📅 Importando evento compartido: $id');
+      
+      // Obtener el evento compartido
+      final evento = await ShareService.importarEvento(id);
+      
+      if (evento != null) {
+        // Mostrar diálogo de confirmación
+        if (context.mounted) {
+          _mostrarDialogoImportarEvento(context, evento);
+        }
+      } else {
+        _mostrarMensajeError(context, 'No se pudo obtener el evento compartido');
+      }
+    }
+  } catch (e) {
+    print('❌ Error al manejar deeplink: $e');
+    _mostrarMensajeError(context, 'Error al importar: $e');
+  }
+}
+
+void _mostrarDialogoImportarHorario(
+  BuildContext context,
+  String shareId,
+  HorarioCompleto horario,
+) {
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Importar Horario'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Nombre: ${horario.nombre}'),
+          const SizedBox(height: 8),
+          Text('Tipo: ${horario.tipoHorario.toString().split('.').last}'),
+          const SizedBox(height: 8),
+          Text('Materias: ${horario.materias.length}'),
+          const SizedBox(height: 8),
+          Text('Clases: ${horario.slots.length}'),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            try {
+              final horarioProvider = context.read<HorarioProvider>();
+              
+              // Importar el horario como nuevo
+              final resultado = await horarioProvider.importarHorario(
+                shareId: shareId,
+                opcion: OpcionImportar.crearNuevo,
+                nombrePersonalizado: '${horario.nombre} (importado)',
+              );
+              
+              if (context.mounted) {
+                Navigator.pop(context);
+                if (resultado) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('✅ Horario importado exitosamente'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                } else {
+                  _mostrarMensajeError(context, 'Error al importar el horario');
+                }
+              }
+            } catch (e) {
+              print('❌ Error al importar horario: $e');
+              if (context.mounted) {
+                Navigator.pop(context);
+                _mostrarMensajeError(context, 'Error al importar: $e');
+              }
+            }
+          },
+          child: const Text('Importar'),
+        ),
+      ],
+    ),
+  );
+}
+
+void _mostrarDialogoImportarEvento(BuildContext context, Evento evento) {
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Importar Evento'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Título: ${evento.titulo}'),
+          const SizedBox(height: 8),
+          Text('Descripción: ${evento.descripcion}'),
+          const SizedBox(height: 8),
+          Text('Fecha: ${evento.fecha.toString()}'),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            try {
+              final eventProvider = context.read<EventProvider>();
+              final loc = AppLocalizations.of(context);
+              
+              // Guardar el evento
+              await eventProvider.addEvent(
+                evento,
+                notificationTitle: loc?.event_created,
+                notificationBody: loc?.event_created_body(evento.titulo),
+              );
+              
+              if (context.mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('✅ Evento importado exitosamente'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              }
+            } catch (e) {
+              print('❌ Error al importar evento: $e');
+              if (context.mounted) {
+                Navigator.pop(context);
+                _mostrarMensajeError(context, 'Error al importar: $e');
+              }
+            }
+          },
+          child: const Text('Importar'),
+        ),
+      ],
+    ),
+  );
+}
+
+void _mostrarMensajeError(BuildContext context, String mensaje) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(mensaje),
+      backgroundColor: Colors.red,
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -88,6 +281,7 @@ class MyApp extends StatelessWidget {
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {
           return MaterialApp(
+            navigatorKey: navigatorKey,
             title: 'Agenda Dinámica',
               localizationsDelegates: [
               AppLocalizations.delegate,

@@ -41,28 +41,29 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCX74Ux9U9JO78xxQXrvSxfMaqOrchPebw',
-    appId: '1:757529430470:web:fd01b9179aa184bfc7cac7',
-    messagingSenderId: '757529430470',
-    projectId: 'agenda-5eed8',
-    authDomain: 'agenda-5eed8.firebaseapp.com',
-    storageBucket: 'agenda-5eed8.firebasestorage.app',
+    apiKey: 'AIzaSyCAsDEczd9o8DhPTy_H08Q1QFhaW57UV78',
+    appId: '1:335198903054:web:1ea99867764967b22e155f',
+    messagingSenderId: '335198903054',
+    projectId: 'agendavirtual-2cd1d',
+    authDomain: 'agendavirtual-2cd1d.firebaseapp.com',
+    storageBucket: 'agendavirtual-2cd1d.firebasestorage.app',
+    measurementId: 'G-GR67N7P0NY',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyB9Wi6hBpqxZeMU8UnJMSugYFipF3z0Db0',
-    appId: '1:757529430470:android:bee306120cbd3a0ec7cac7',
-    messagingSenderId: '757529430470',
-    projectId: 'agenda-5eed8',
-    storageBucket: 'agenda-5eed8.firebasestorage.app',
+    apiKey: 'AIzaSyBL845Cpl6_9h-RJ5rCktGvHfzzTvnTPmg',
+    appId: '1:335198903054:android:be0e5a8fc4c273052e155f',
+    messagingSenderId: '335198903054',
+    projectId: 'agendavirtual-2cd1d',
+    storageBucket: 'agendavirtual-2cd1d.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyD1Zmd_p4Xc1Hy1jB7dA1yqAtoLqCVLwYs',
-    appId: '1:757529430470:ios:959d9e1c465b1fbec7cac7',
-    messagingSenderId: '757529430470',
-    projectId: 'agenda-5eed8',
-    storageBucket: 'agenda-5eed8.firebasestorage.app',
+    apiKey: 'AIzaSyByDXDusA4WkIiw2NRVjO-mfTezOzWKNIo',
+    appId: '1:335198903054:ios:cfdf571316a47b9e2e155f',
+    messagingSenderId: '335198903054',
+    projectId: 'agendavirtual-2cd1d',
+    storageBucket: 'agendavirtual-2cd1d.firebasestorage.app',
     iosBundleId: 'com.example.agendaAi',
   );
 
@@ -76,11 +77,13 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyCX74Ux9U9JO78xxQXrvSxfMaqOrchPebw',
-    appId: '1:757529430470:web:344baac53327f60bc7cac7',
-    messagingSenderId: '757529430470',
-    projectId: 'agenda-5eed8',
-    authDomain: 'agenda-5eed8.firebaseapp.com',
-    storageBucket: 'agenda-5eed8.firebasestorage.app',
+    apiKey: 'AIzaSyCAsDEczd9o8DhPTy_H08Q1QFhaW57UV78',
+    appId: '1:335198903054:web:67dace918f2d875c2e155f',
+    messagingSenderId: '335198903054',
+    projectId: 'agendavirtual-2cd1d',
+    authDomain: 'agendavirtual-2cd1d.firebaseapp.com',
+    storageBucket: 'agendavirtual-2cd1d.firebasestorage.app',
+    measurementId: 'G-F3BMJQ33PD',
   );
+
 }

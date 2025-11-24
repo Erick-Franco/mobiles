@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "757529430470",
-    "project_id": "agenda-5eed8",
-    "storage_bucket": "agenda-5eed8.firebasestorage.app"
+    "project_number": "335198903054",
+    "project_id": "agendavirtual-2cd1d",
+    "storage_bucket": "agendavirtual-2cd1d.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:757529430470:android:bee306120cbd3a0ec7cac7",
+        "mobilesdk_app_id": "1:335198903054:android:be0e5a8fc4c273052e155f",
         "android_client_info": {
           "package_name": "com.example.agenda_ai"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyB9Wi6hBpqxZeMU8UnJMSugYFipF3z0Db0"
+          "current_key": "AIzaSyBL845Cpl6_9h-RJ5rCktGvHfzzTvnTPmg"
         }
       ],
       "services": {

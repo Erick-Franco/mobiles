@@ -101,7 +101,38 @@ class HorarioProvider extends ChangeNotifier {
 
       print('✅ Horario creado con ID: $horarioId');
 
-      await cargarHorarioActivo();
+      // Esperar un momento para que Firestore sincronice
+      await Future.delayed(const Duration(milliseconds: 500));
+
+      // Intentar cargar el horario con reintentos
+      int intentos = 0;
+      const maxIntentos = 3;
+      bool cargado = false;
+
+      while (intentos < maxIntentos && !cargado) {
+        try {
+          await cargarHorarioActivo();
+          if (_horarioActivo != null && _horarioActivo!.id == horarioId) {
+            cargado = true;
+            print('✅ Horario activo cargado correctamente');
+          } else {
+            intentos++;
+            if (intentos < maxIntentos) {
+              print('⏳ Reintentando cargar horario... (intento $intentos)');
+              await Future.delayed(Duration(milliseconds: 300 * intentos));
+            }
+          }
+        } catch (e) {
+          intentos++;
+          if (intentos < maxIntentos) {
+            print('⚠️ Error al cargar, reintentando... (intento $intentos)');
+            await Future.delayed(Duration(milliseconds: 300 * intentos));
+          } else {
+            rethrow;
+          }
+        }
+      }
+
       _clearError();
       return true;
     } catch (e, stackTrace) {

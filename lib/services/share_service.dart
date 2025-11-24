@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/evento.dart';
 import '../models/horario.dart';
+import 'dynamic_links_service.dart';
 
 enum OpcionImportar {
   sobrescribir, // Sobrescribe el horario activo
@@ -51,8 +52,7 @@ class ShareService {
 
   /// Genera un link para compartir evento
   static String generarLinkEvento(String shareId) {
-    // TODO: Reemplaza con tu dominio o Firebase Dynamic Links
-    return 'https://agendaai.app/share/evento/$shareId';
+    return DynamicLinksService.generarLinkEvento(shareId);
   }
 
   /// Comparte evento mediante link o apps nativas
@@ -70,11 +70,14 @@ ${evento.descripcion}
 ${evento.ubicacion != null ? '📍 ${evento.ubicacion}\n' : ''}🕐 ${_formatearFecha(evento.fecha)}
 
 Importa este evento a tu agenda:
-$link
       '''
               .trim();
 
-      await Share.share(mensaje, subject: 'Evento: ${evento.titulo}');
+      // Usar share con subject y combinar el mensaje con el link
+      await Share.share(
+        '$mensaje\n$link',
+        subject: 'Evento: ${evento.titulo}',
+      );
       print('✅ Evento compartido por link');
     } catch (e) {
       print('❌ Error al compartir evento por link: $e');
@@ -160,7 +163,7 @@ $link
 
   /// Genera link para compartir horario
   static String generarLinkHorario(String shareId) {
-    return 'https://agendaai.app/share/horario/$shareId';
+    return DynamicLinksService.generarLinkHorario(shareId);
   }
 
   /// Comparte horario mediante link o apps nativas
@@ -183,11 +186,14 @@ Materias: $cantidadMaterias
 Clases programadas: $cantidadSlots
 
 Importa este horario a tu agenda:
-$link
       '''
               .trim();
 
-      await Share.share(mensaje, subject: 'Horario: ${horario.nombre}');
+      // Usar shareFiles con subject y text para enviar el link correctamente a WhatsApp
+      await Share.share(
+        '$mensaje\n$link',
+        subject: 'Horario: ${horario.nombre}',
+      );
       print('✅ Horario compartido por link');
     } catch (e) {
       print('❌ Error al compartir horario por link: $e');

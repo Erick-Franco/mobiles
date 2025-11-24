@@ -669,22 +669,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                           );
                                           final messenger =
                                               ScaffoldMessenger.of(context);
+                                          final localizations = AppLocalizations.of(context)!;
 
-                                          // 2️⃣ Cerrar el bottom sheet
-                                          Navigator.pop(context);
-
-                                          // 3️⃣ Esperar a que se cierre completamente
-                                          await Future.delayed(
-                                            const Duration(milliseconds: 200),
-                                          );
-
-                                          if (!mounted) return;
-
-                                          // 4️⃣ Mostrar diálogo de carga
+                                          // 2️⃣ Mostrar diálogo de carga ANTES de cerrar
                                           showDialog(
                                             context: context,
                                             barrierDismissible: false,
-                                            builder: (dialogContext) => WillPopScope(
+                                            builder: (buildContext) => WillPopScope(
                                               onWillPop: () async => false,
                                               child: Center(
                                                 child: Container(
@@ -749,7 +740,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                         height: 24,
                                                       ),
                             Text(
-                              AppLocalizations.of(context)!.changingTo(horarioSeleccionado.nombre),
+                              localizations.changingTo(horarioSeleccionado.nombre),
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
@@ -764,28 +755,31 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                             ),
                                           );
 
+                                          // 3️⃣ Cerrar el bottom sheet después de mostrar el diálogo
+                                          Navigator.pop(context);
+
                                           try {
-                                            // 5️⃣ Cambiar el horario en Firebase
+                                            // 4️⃣ Cambiar el horario en Firebase
                                             await HorarioService.activarHorario(
                                               horarioSeleccionado.id,
                                             );
 
-                                            // 6️⃣ Recargar el horario activo
+                                            // 5️⃣ Recargar el horario activo
                                             await horarioProvider
                                                 .cargarHorarioActivo();
 
                                             if (!mounted) return;
 
-                                            // 7️⃣ ✅ CERRAR EL DIÁLOGO
+                                            // 6️⃣ ✅ CERRAR EL DIÁLOGO
                                             navegador.pop();
 
-                                            // 8️⃣ Actualizar el widget nativo
+                                            // 7️⃣ Actualizar el widget nativo
                                             _actualizarWidget();
 
-                                            // 9️⃣ Mostrar éxito
+                                            // 8️⃣ Mostrar éxito
                                             messenger.showSnackBar(
                                               SnackBar(
-                                                content: Text(AppLocalizations.of(context)!.scheduleActivated(horarioSeleccionado.nombre)),
+                                                content: Text(localizations.scheduleActivated(horarioSeleccionado.nombre)),
                                                 backgroundColor: Colors.green,
                                                 duration: const Duration(seconds: 2),
                                               ),
@@ -798,7 +792,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
                                             messenger.showSnackBar(
                                               SnackBar(
-                                                content: Text(AppLocalizations.of(context)!.errorChangingSchedule(e.toString())),
+                                                content: Text(localizations.errorChangingSchedule(e.toString())),
                                                 backgroundColor: Colors.red,
                                               ),
                                             );
