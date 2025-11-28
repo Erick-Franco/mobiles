@@ -74,10 +74,7 @@ Importa este evento a tu agenda:
               .trim();
 
       // Usar share con subject y combinar el mensaje con el link
-      await Share.share(
-        '$mensaje\n$link',
-        subject: 'Evento: ${evento.titulo}',
-      );
+      await Share.share('$mensaje\n$link', subject: 'Evento: ${evento.titulo}');
       print('✅ Evento compartido por link');
     } catch (e) {
       print('❌ Error al compartir evento por link: $e');
@@ -463,6 +460,8 @@ Importa este horario a tu agenda:
         return 'Colegio';
       case TipoHorario.universidad:
         return 'Universidad';
+      case TipoHorario.personalizado:
+        return 'Personalizado';
     }
   }
 }

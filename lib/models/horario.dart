@@ -1,6 +1,6 @@
 // lib/models/horario.dart
 
-enum TipoHorario { escolar, colegio, universidad }
+enum TipoHorario { escolar, colegio, universidad, personalizado }
 
 class Materia {
   final String id;
@@ -108,6 +108,8 @@ class HorarioCompleto {
   final DateTime fechaCreacion;
   final DateTime fechaActualizacion;
   final bool esActivo; // Si es el horario actualmente en uso
+  final List<String>?
+  horasPersonalizadas; // Horas personalizadas (solo para tipo personalizado)
 
   HorarioCompleto({
     required this.id,
@@ -119,6 +121,7 @@ class HorarioCompleto {
     required this.fechaCreacion,
     required this.fechaActualizacion,
     this.esActivo = false,
+    this.horasPersonalizadas,
   });
 
   Map<String, dynamic> toJson() {
@@ -132,6 +135,8 @@ class HorarioCompleto {
       'fechaCreacion': fechaCreacion.toIso8601String(),
       'fechaActualizacion': fechaActualizacion.toIso8601String(),
       'esActivo': esActivo,
+      if (horasPersonalizadas != null)
+        'horasPersonalizadas': horasPersonalizadas,
     };
   }
 
@@ -169,6 +174,9 @@ class HorarioCompleto {
       fechaCreacion: DateTime.parse(json['fechaCreacion']),
       fechaActualizacion: DateTime.parse(json['fechaActualizacion']),
       esActivo: json['esActivo'] ?? false,
+      horasPersonalizadas: json['horasPersonalizadas'] != null
+          ? List<String>.from(json['horasPersonalizadas'])
+          : null,
     );
   }
 
@@ -182,6 +190,7 @@ class HorarioCompleto {
     DateTime? fechaCreacion,
     DateTime? fechaActualizacion,
     bool? esActivo,
+    List<String>? horasPersonalizadas,
   }) {
     return HorarioCompleto(
       id: id ?? this.id,
@@ -193,6 +202,7 @@ class HorarioCompleto {
       fechaCreacion: fechaCreacion ?? this.fechaCreacion,
       fechaActualizacion: fechaActualizacion ?? this.fechaActualizacion,
       esActivo: esActivo ?? this.esActivo,
+      horasPersonalizadas: horasPersonalizadas ?? this.horasPersonalizadas,
     );
   }
 }

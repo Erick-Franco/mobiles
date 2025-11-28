@@ -10,8 +10,11 @@ import '../providers/theme_provider.dart';
 import '../providers/horario_provider.dart';
 import '../widgets/dialogo_crear_horario.dart';
 import '../widgets/dialogo_agregar_materia.dart';
+import '../widgets/dialogo_editar_horario.dart';
+import '../widgets/dialogo_editar_horas.dart';
 import '../services/widget_service.dart';
 import '../services/horario_service.dart';
+import '../utils/horario_utils.dart';
 import 'qr_display_screen.dart';
 import 'qr_scanner_screen.dart';
 import '../services/share_service.dart';
@@ -926,6 +929,351 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                   ),
                                                 ),
                                               ),
+                                            const SizedBox(width: 8),
+                                            PopupMenuButton<String>(
+                                              icon: Icon(
+                                                Icons.more_vert,
+                                                color: themeProvider
+                                                    .dialogSecondaryTextColor,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              color: themeProvider
+                                                  .dialogBackgroundColor,
+                                              onSelected: (value) async {
+                                                // Guardar referencia al messenger ANTES de cerrar el bottom sheet
+                                                final messenger =
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    );
+                                                Navigator.pop(context);
+
+                                                if (value == 'editar') {
+                                                  final result =
+                                                      await showDialog(
+                                                        context: context,
+                                                        builder: (context) =>
+                                                            DialogoEditarHorario(
+                                                              horario: horario,
+                                                            ),
+                                                      );
+                                                  if (result == true) {
+                                                    await horarioProvider
+                                                        .cargarTodosLosHorarios();
+                                                  }
+                                                } else if (value ==
+                                                    'editar_horas') {
+                                                  // Primero activar el horario si no está activo
+                                                  if (!isActive) {
+                                                    await HorarioService.activarHorario(
+                                                      horario.id,
+                                                    );
+                                                    await horarioProvider
+                                                        .cargarHorarioActivo();
+                                                  }
+
+                                                  // Mostrar diálogo de editar horas
+                                                  final result = await showDialog(
+                                                    context: context,
+                                                    builder: (context) =>
+                                                        const DialogoEditarHoras(),
+                                                  );
+
+                                                  if (result == true) {
+                                                    await horarioProvider
+                                                        .cargarTodosLosHorarios();
+                                                  }
+                                                } else if (value ==
+                                                    'duplicar') {
+                                                  final nombreController =
+                                                      TextEditingController(
+                                                        text:
+                                                            '${horario.nombre} (Copia)',
+                                                      );
+
+                                                  final confirmed = await showDialog<bool>(
+                                                    context: context,
+                                                    builder: (context) => AlertDialog(
+                                                      backgroundColor: themeProvider
+                                                          .dialogBackgroundColor,
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              20,
+                                                            ),
+                                                      ),
+                                                      title: Text(
+                                                        'Duplicar Horario',
+                                                        style: TextStyle(
+                                                          color: themeProvider
+                                                              .dialogTextColor,
+                                                        ),
+                                                      ),
+                                                      content: TextField(
+                                                        controller:
+                                                            nombreController,
+                                                        style: TextStyle(
+                                                          color: themeProvider
+                                                              .dialogTextColor,
+                                                        ),
+                                                        decoration: InputDecoration(
+                                                          labelText:
+                                                              'Nombre del nuevo horario',
+                                                          labelStyle: TextStyle(
+                                                            color: themeProvider
+                                                                .dialogSecondaryTextColor,
+                                                          ),
+                                                          border: OutlineInputBorder(
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  10,
+                                                                ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      actions: [
+                                                        TextButton(
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                context,
+                                                                false,
+                                                              ),
+                                                          child: Text(
+                                                            'Cancelar',
+                                                            style: TextStyle(
+                                                              color: themeProvider
+                                                                  .dialogSecondaryTextColor,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        ElevatedButton(
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                context,
+                                                                true,
+                                                              ),
+                                                          style: ElevatedButton.styleFrom(
+                                                            backgroundColor:
+                                                                themeProvider
+                                                                    .isDarkMode
+                                                                ? const Color(
+                                                                    0xFF6C757D,
+                                                                  )
+                                                                : Colors
+                                                                      .purpleAccent,
+                                                          ),
+                                                          child: const Text(
+                                                            'Duplicar',
+                                                            style: TextStyle(
+                                                              color:
+                                                                  Colors.white,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  );
+
+                                                  if (confirmed == true) {
+                                                    final success =
+                                                        await horarioProvider
+                                                            .duplicarHorario(
+                                                              horarioId:
+                                                                  horario.id,
+                                                              nuevoNombre:
+                                                                  nombreController
+                                                                      .text
+                                                                      .trim(),
+                                                            );
+
+                                                    messenger.showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          success
+                                                              ? 'Horario duplicado exitosamente'
+                                                              : 'Error al duplicar horario',
+                                                        ),
+                                                        backgroundColor: success
+                                                            ? Colors.green
+                                                            : Colors.red,
+                                                      ),
+                                                    );
+                                                  }
+                                                  nombreController.dispose();
+                                                } else if (value ==
+                                                    'eliminar') {
+                                                  final confirmed = await showDialog<bool>(
+                                                    context: context,
+                                                    builder: (context) => AlertDialog(
+                                                      backgroundColor: themeProvider
+                                                          .dialogBackgroundColor,
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              20,
+                                                            ),
+                                                      ),
+                                                      title: Text(
+                                                        'Eliminar Horario',
+                                                        style: TextStyle(
+                                                          color: themeProvider
+                                                              .dialogTextColor,
+                                                        ),
+                                                      ),
+                                                      content: Text(
+                                                        '¿Estás seguro de eliminar "${horario.nombre}"?',
+                                                        style: TextStyle(
+                                                          color: themeProvider
+                                                              .dialogSecondaryTextColor,
+                                                        ),
+                                                      ),
+                                                      actions: [
+                                                        TextButton(
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                context,
+                                                                false,
+                                                              ),
+                                                          child: Text(
+                                                            'Cancelar',
+                                                            style: TextStyle(
+                                                              color: themeProvider
+                                                                  .dialogSecondaryTextColor,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        ElevatedButton(
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                context,
+                                                                true,
+                                                              ),
+                                                          style:
+                                                              ElevatedButton.styleFrom(
+                                                                backgroundColor:
+                                                                    Colors.red,
+                                                              ),
+                                                          child: const Text(
+                                                            'Eliminar',
+                                                            style: TextStyle(
+                                                              color:
+                                                                  Colors.white,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  );
+
+                                                  if (confirmed == true) {
+                                                    final success =
+                                                        await horarioProvider
+                                                            .eliminarHorario(
+                                                              horario.id,
+                                                            );
+
+                                                    messenger.showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          success
+                                                              ? 'Horario eliminado'
+                                                              : 'Error al eliminar horario',
+                                                        ),
+                                                        backgroundColor: success
+                                                            ? Colors.green
+                                                            : Colors.red,
+                                                      ),
+                                                    );
+                                                  }
+                                                }
+                                              },
+                                              itemBuilder: (context) => [
+                                                PopupMenuItem(
+                                                  value: 'editar',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons.edit,
+                                                        size: 20,
+                                                        color: themeProvider
+                                                            .dialogTextColor,
+                                                      ),
+                                                      const SizedBox(width: 12),
+                                                      Text(
+                                                        'Editar',
+                                                        style: TextStyle(
+                                                          color: themeProvider
+                                                              .dialogTextColor,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                PopupMenuItem(
+                                                  value: 'editar_horas',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons.access_time,
+                                                        size: 20,
+                                                        color: themeProvider
+                                                            .dialogTextColor,
+                                                      ),
+                                                      const SizedBox(width: 12),
+                                                      Text(
+                                                        'Editar Horas',
+                                                        style: TextStyle(
+                                                          color: themeProvider
+                                                              .dialogTextColor,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                PopupMenuItem(
+                                                  value: 'duplicar',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons.content_copy,
+                                                        size: 20,
+                                                        color: themeProvider
+                                                            .dialogTextColor,
+                                                      ),
+                                                      const SizedBox(width: 12),
+                                                      Text(
+                                                        'Duplicar',
+                                                        style: TextStyle(
+                                                          color: themeProvider
+                                                              .dialogTextColor,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                PopupMenuItem(
+                                                  value: 'eliminar',
+                                                  child: Row(
+                                                    children: [
+                                                      const Icon(
+                                                        Icons.delete,
+                                                        size: 20,
+                                                        color: Colors.red,
+                                                      ),
+                                                      const SizedBox(width: 12),
+                                                      Text(
+                                                        'Eliminar',
+                                                        style: TextStyle(
+                                                          color: Colors.red,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ],
                                         ),
                                         const SizedBox(height: 12),
@@ -1457,485 +1805,532 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               child: SingleChildScrollView(
                                 physics: const BouncingScrollPhysics(),
                                 child: Column(
-                                  children: horariosDisponibles[horario.tipoHorario]!.asMap().entries.map((
-                                    entry,
-                                  ) {
-                                    final index = entry.key;
-                                    final hora = entry.value;
-                                    final isRecreo = _esRecreo(hora);
+                                  children:
+                                      (horario.tipoHorario ==
+                                                  TipoHorario.personalizado
+                                              ? (horario.horasPersonalizadas ??
+                                                    [])
+                                              : HorarioUtils.obtenerHorasPredefinidas(
+                                                  horario.tipoHorario,
+                                                ))
+                                          .asMap()
+                                          .entries
+                                          .map((entry) {
+                                            final index = entry.key;
+                                            final hora = entry.value;
+                                            final isRecreo = _esRecreo(hora);
 
-                                    return AnimatedContainer(
-                                      duration: Duration(
-                                        milliseconds: 300 + (index * 50),
-                                      ),
-                                      height: isRecreo ? 35 : 70,
-                                      decoration: BoxDecoration(
-                                        border: Border(
-                                          bottom: BorderSide(
-                                            color: themeProvider.cardBorderColor
-                                                .withOpacity(0.3),
-                                            width: 0.5,
-                                          ),
-                                        ),
-                                        color: isRecreo
-                                            ? (themeProvider.isDarkMode
-                                                  ? const Color(
-                                                      0xFF2C3E50,
-                                                    ).withOpacity(0.3)
-                                                  : const Color(0xFFFFF8E1))
-                                            : (index % 2 == 0
-                                                  ? themeProvider
-                                                        .cardBackgroundColor
-                                                  : themeProvider.isDarkMode
-                                                  ? const Color(
-                                                      0xFF2C3E50,
-                                                    ).withOpacity(0.1)
-                                                  : const Color(0xFFFAFAFA)),
-                                        gradient: isRecreo
-                                            ? LinearGradient(
-                                                begin: Alignment.centerLeft,
-                                                end: Alignment.centerRight,
-                                                colors: themeProvider.isDarkMode
-                                                    ? [
-                                                        const Color(
-                                                          0xFF2C3E50,
-                                                        ).withOpacity(0.2),
-                                                        const Color(
-                                                          0xFF34495E,
-                                                        ).withOpacity(0.1),
-                                                      ]
-                                                    : [
-                                                        const Color(0xFFFFF3E0),
-                                                        const Color(0xFFFFE0B2),
-                                                      ],
-                                              )
-                                            : null,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 85,
-                                            padding: const EdgeInsets.all(8),
-                                            decoration: BoxDecoration(
-                                              color: isRecreo
-                                                  ? (themeProvider.isDarkMode
-                                                        ? const Color(
-                                                            0xFF34495E,
-                                                          )
-                                                        : const Color(
-                                                            0xFFFFCC02,
-                                                          ))
-                                                  : (themeProvider.isDarkMode
-                                                        ? const Color(
-                                                            0xFF2C3E50,
-                                                          )
-                                                        : const Color(
-                                                            0xFF667EEA,
-                                                          )),
-                                              borderRadius:
-                                                  const BorderRadius.only(
-                                                    topLeft: Radius.circular(8),
-                                                    bottomLeft: Radius.circular(
-                                                      8,
-                                                    ),
+                                            return AnimatedContainer(
+                                              duration: Duration(
+                                                milliseconds:
+                                                    300 + (index * 50),
+                                              ),
+                                              height: isRecreo ? 35 : 70,
+                                              decoration: BoxDecoration(
+                                                border: Border(
+                                                  bottom: BorderSide(
+                                                    color: themeProvider
+                                                        .cardBorderColor
+                                                        .withOpacity(0.3),
+                                                    width: 0.5,
                                                   ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.black
-                                                      .withOpacity(0.05),
-                                                  blurRadius: 4,
-                                                  offset: const Offset(1, 0),
                                                 ),
-                                              ],
-                                            ),
-                                            child: Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                Text(
-                                                  hora.split(' ').first,
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.white,
-                                                  ),
-                                                  textAlign: TextAlign.center,
-                                                ),
-                                                if (!isRecreo) ...[
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    hora.split(' ').last,
-                                                    style: TextStyle(
-                                                      fontSize: 9,
-                                                      color: Colors.white
-                                                          .withOpacity(0.8),
-                                                    ),
-                                                    textAlign: TextAlign.center,
-                                                  ),
-                                                ],
-                                              ],
-                                            ),
-                                          ),
-                                          ...diasSemanaLocalized.map((dia) {
-                                            // Convertir el día mostrado (localizado)
-                                            // a la forma canónica usada internamente
-                                            final diaCanon =
-                                                HorarioService.canonicalDia(
-                                                  dia,
-                                                );
-                                            final materia = horarioProvider
-                                                .obtenerMateria(diaCanon, hora);
-                                            final tieneMateria =
-                                                materia != null;
-
-                                            return Expanded(
-                                              child: Container(
-                                                height: double.infinity,
-                                                margin: const EdgeInsets.all(
-                                                  1.5,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                  border: Border.all(
-                                                    color: tieneMateria
-                                                        ? horarioProvider
-                                                              .obtenerColorMateria(
-                                                                dia,
-                                                                hora,
-                                                              )
-                                                        : themeProvider
-                                                              .cardBorderColor
-                                                              .withOpacity(0.3),
-                                                    width: tieneMateria ? 2 : 1,
-                                                  ),
-                                                  gradient: tieneMateria
-                                                      ? LinearGradient(
-                                                          begin:
-                                                              Alignment.topLeft,
-                                                          end: Alignment
-                                                              .bottomRight,
-                                                          colors: [
-                                                            horarioProvider
-                                                                .obtenerColorMateria(
-                                                                  dia,
-                                                                  hora,
-                                                                )
-                                                                .withOpacity(
+                                                color: isRecreo
+                                                    ? (themeProvider.isDarkMode
+                                                          ? const Color(
+                                                              0xFF2C3E50,
+                                                            ).withOpacity(0.3)
+                                                          : const Color(
+                                                              0xFFFFF8E1,
+                                                            ))
+                                                    : (index % 2 == 0
+                                                          ? themeProvider
+                                                                .cardBackgroundColor
+                                                          : themeProvider
+                                                                .isDarkMode
+                                                          ? const Color(
+                                                              0xFF2C3E50,
+                                                            ).withOpacity(0.1)
+                                                          : const Color(
+                                                              0xFFFAFAFA,
+                                                            )),
+                                                gradient: isRecreo
+                                                    ? LinearGradient(
+                                                        begin: Alignment
+                                                            .centerLeft,
+                                                        end: Alignment
+                                                            .centerRight,
+                                                        colors:
+                                                            themeProvider
+                                                                .isDarkMode
+                                                            ? [
+                                                                const Color(
+                                                                  0xFF2C3E50,
+                                                                ).withOpacity(
+                                                                  0.2,
+                                                                ),
+                                                                const Color(
+                                                                  0xFF34495E,
+                                                                ).withOpacity(
                                                                   0.1,
                                                                 ),
-                                                            horarioProvider
-                                                                .obtenerColorMateria(
-                                                                  dia,
-                                                                  hora,
-                                                                )
-                                                                .withOpacity(
-                                                                  0.3,
+                                                              ]
+                                                            : [
+                                                                const Color(
+                                                                  0xFFFFF3E0,
                                                                 ),
-                                                          ],
-                                                        )
-                                                      : null,
-                                                  color: isRecreo
-                                                      ? Colors.transparent
-                                                      : (tieneMateria
-                                                            ? null
-                                                            : themeProvider
-                                                                  .isDarkMode
-                                                            ? const Color(
-                                                                0xFF34495E,
-                                                              ).withOpacity(0.1)
-                                                            : Colors.white),
-                                                  boxShadow: tieneMateria
-                                                      ? [
-                                                          BoxShadow(
-                                                            color: horarioProvider
-                                                                .obtenerColorMateria(
-                                                                  dia,
-                                                                  hora,
-                                                                )
-                                                                .withOpacity(
-                                                                  0.3,
+                                                                const Color(
+                                                                  0xFFFFE0B2,
                                                                 ),
-                                                            blurRadius: 4,
-                                                            spreadRadius: 1,
-                                                          ),
-                                                        ]
-                                                      : null,
-                                                ),
-                                                child: isRecreo
-                                                    ? Center(
-                                                        child: Container(
-                                                          padding:
-                                                              const EdgeInsets.symmetric(
-                                                                horizontal: 8,
-                                                                vertical: 4,
-                                                              ),
-                                                          decoration: BoxDecoration(
-                                                            color:
-                                                                themeProvider
+                                                              ],
+                                                      )
+                                                    : null,
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Container(
+                                                    width: 85,
+                                                    padding:
+                                                        const EdgeInsets.all(8),
+                                                    decoration: BoxDecoration(
+                                                      color: isRecreo
+                                                          ? (themeProvider
                                                                     .isDarkMode
                                                                 ? const Color(
                                                                     0xFF34495E,
                                                                   )
                                                                 : const Color(
                                                                     0xFFFFCC02,
-                                                                  ),
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                  12,
+                                                                  ))
+                                                          : (themeProvider
+                                                                    .isDarkMode
+                                                                ? const Color(
+                                                                    0xFF2C3E50,
+                                                                  )
+                                                                : const Color(
+                                                                    0xFF667EEA,
+                                                                  )),
+                                                      borderRadius:
+                                                          const BorderRadius.only(
+                                                            topLeft:
+                                                                Radius.circular(
+                                                                  8,
+                                                                ),
+                                                            bottomLeft:
+                                                                Radius.circular(
+                                                                  8,
                                                                 ),
                                                           ),
-                                                          child: Text(
-                                                            'RECREO',
-                                                            style: TextStyle(
-                                                              fontSize: 8,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              color:
-                                                                  themeProvider
-                                                                      .isDarkMode
-                                                                  ? Colors.white
-                                                                  : const Color(
-                                                                      0xFF2C3E50,
-                                                                    ),
-                                                            ),
+                                                      boxShadow: [
+                                                        BoxShadow(
+                                                          color: Colors.black
+                                                              .withOpacity(
+                                                                0.05,
+                                                              ),
+                                                          blurRadius: 4,
+                                                          offset: const Offset(
+                                                            1,
+                                                            0,
                                                           ),
                                                         ),
-                                                      )
-                                                    : Material(
-                                                        color:
-                                                            Colors.transparent,
-                                                        child: InkWell(
+                                                      ],
+                                                    ),
+                                                    child: Column(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      children: [
+                                                        Text(
+                                                          hora.split(' ').first,
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 11,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                                color: Colors
+                                                                    .white,
+                                                              ),
+                                                          textAlign:
+                                                              TextAlign.center,
+                                                        ),
+                                                        if (!isRecreo) ...[
+                                                          const SizedBox(
+                                                            height: 2,
+                                                          ),
+                                                          Text(
+                                                            hora
+                                                                .split(' ')
+                                                                .last,
+                                                            style: TextStyle(
+                                                              fontSize: 9,
+                                                              color: Colors
+                                                                  .white
+                                                                  .withOpacity(
+                                                                    0.8,
+                                                                  ),
+                                                            ),
+                                                            textAlign: TextAlign
+                                                                .center,
+                                                          ),
+                                                        ],
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  ...diasSemanaLocalized.map((
+                                                    dia,
+                                                  ) {
+                                                    // Convertir el día mostrado (localizado)
+                                                    // a la forma canónica usada internamente
+                                                    final diaCanon =
+                                                        HorarioService.canonicalDia(
+                                                          dia,
+                                                        );
+                                                    final materia =
+                                                        horarioProvider
+                                                            .obtenerMateria(
+                                                              diaCanon,
+                                                              hora,
+                                                            );
+                                                    final tieneMateria =
+                                                        materia != null;
+
+                                                    return Expanded(
+                                                      child: Container(
+                                                        height: double.infinity,
+                                                        margin:
+                                                            const EdgeInsets.all(
+                                                              1.5,
+                                                            ),
+                                                        decoration: BoxDecoration(
                                                           borderRadius:
                                                               BorderRadius.circular(
                                                                 8,
                                                               ),
-                                                          onTap: () =>
-                                                              _mostrarDialogoAgregarMateria(
-                                                                HorarioService.canonicalDia(
-                                                                  dia,
-                                                                ),
-                                                                hora,
-                                                              ),
-                                                          onLongPress:
-                                                              tieneMateria
-                                                              ? () async {
-                                                                  final confirm = await showDialog<bool>(
-                                                                    context:
-                                                                        context,
-                                                                    builder: (context) => AlertDialog(
-                                                                      shape: RoundedRectangleBorder(
-                                                                        borderRadius:
-                                                                            BorderRadius.circular(
-                                                                              15,
-                                                                            ),
+                                                          border: Border.all(
+                                                            color: tieneMateria
+                                                                ? horarioProvider
+                                                                      .obtenerColorMateria(
+                                                                        dia,
+                                                                        hora,
+                                                                      )
+                                                                : themeProvider
+                                                                      .cardBorderColor
+                                                                      .withOpacity(
+                                                                        0.3,
                                                                       ),
-                                                                      title: const Row(
-                                                                        children: [
-                                                                          Icon(
-                                                                            Icons.delete_outline,
-                                                                            color:
-                                                                                Colors.red,
-                                                                            size:
-                                                                                24,
-                                                                          ),
-                                                                          SizedBox(
-                                                                            width:
-                                                                                8,
-                                                                          ),
-                                                                          Text(
-                                                                            'Eliminar materia',
-                                                                          ),
-                                                                        ],
-                                                                      ),
-                                                                      content: Text(
-                                                                        '¿Eliminar ${materia.nombre}?',
-                                                                      ),
-                                                                      actions: [
-                                                                        TextButton(
-                                                                          onPressed: () => Navigator.pop(
-                                                                            context,
-                                                                            false,
-                                                                          ),
-                                                                          child: const Text(
-                                                                            'Cancelar',
-                                                                          ),
-                                                                        ),
-                                                                        ElevatedButton(
-                                                                          onPressed: () => Navigator.pop(
-                                                                            context,
-                                                                            true,
-                                                                          ),
-                                                                          style: ElevatedButton.styleFrom(
-                                                                            backgroundColor:
-                                                                                Colors.red,
-                                                                          ),
-                                                                          child: const Text(
-                                                                            'Eliminar',
-                                                                            style: TextStyle(
-                                                                              color: Colors.white,
-                                                                            ),
-                                                                          ),
-                                                                        ),
-                                                                      ],
-                                                                    ),
-                                                                  );
-                                                                  if (confirm ==
-                                                                      true) {
-                                                                    horarioProvider.removerMateria(
-                                                                      dia:
-                                                                          HorarioService.canonicalDia(
-                                                                            dia,
-                                                                          ),
-                                                                      hora:
+                                                            width: tieneMateria
+                                                                ? 2
+                                                                : 1,
+                                                          ),
+                                                          gradient: tieneMateria
+                                                              ? LinearGradient(
+                                                                  begin: Alignment
+                                                                      .topLeft,
+                                                                  end: Alignment
+                                                                      .bottomRight,
+                                                                  colors: [
+                                                                    horarioProvider
+                                                                        .obtenerColorMateria(
+                                                                          dia,
                                                                           hora,
-                                                                    );
-                                                                    _actualizarWidget();
-                                                                  }
-                                                                }
+                                                                        )
+                                                                        .withOpacity(
+                                                                          0.1,
+                                                                        ),
+                                                                    horarioProvider
+                                                                        .obtenerColorMateria(
+                                                                          dia,
+                                                                          hora,
+                                                                        )
+                                                                        .withOpacity(
+                                                                          0.3,
+                                                                        ),
+                                                                  ],
+                                                                )
                                                               : null,
-                                                          child: Container(
-                                                            padding:
-                                                                const EdgeInsets.all(
-                                                                  6,
-                                                                ),
-                                                            child: tieneMateria
-                                                                ? Column(
-                                                                    mainAxisAlignment:
-                                                                        MainAxisAlignment
-                                                                            .center,
-                                                                    crossAxisAlignment:
-                                                                        CrossAxisAlignment
-                                                                            .center,
-                                                                    children: [
-                                                                      Text(
-                                                                        materia
-                                                                            .nombre,
-                                                                        style: TextStyle(
-                                                                          fontSize:
-                                                                              9,
-                                                                          fontWeight:
-                                                                              FontWeight.w600,
-                                                                          color:
-                                                                              themeProvider.primaryTextColor,
+                                                          color: isRecreo
+                                                              ? Colors
+                                                                    .transparent
+                                                              : (tieneMateria
+                                                                    ? null
+                                                                    : themeProvider
+                                                                          .isDarkMode
+                                                                    ? const Color(
+                                                                        0xFF34495E,
+                                                                      ).withOpacity(
+                                                                        0.1,
+                                                                      )
+                                                                    : Colors
+                                                                          .white),
+                                                          boxShadow:
+                                                              tieneMateria
+                                                              ? [
+                                                                  BoxShadow(
+                                                                    color: horarioProvider
+                                                                        .obtenerColorMateria(
+                                                                          dia,
+                                                                          hora,
+                                                                        )
+                                                                        .withOpacity(
+                                                                          0.3,
                                                                         ),
-                                                                        textAlign:
-                                                                            TextAlign.center,
-                                                                        overflow:
-                                                                            TextOverflow.ellipsis,
-                                                                        maxLines:
-                                                                            2,
-                                                                      ),
-                                                                      if (materia
-                                                                              .aula !=
-                                                                          'Sin aula') ...[
-                                                                        const SizedBox(
-                                                                          height:
-                                                                              2,
-                                                                        ),
-                                                                        Container(
-                                                                          padding: const EdgeInsets.symmetric(
-                                                                            horizontal:
-                                                                                4,
-                                                                            vertical:
-                                                                                1,
-                                                                          ),
-                                                                          decoration: BoxDecoration(
-                                                                            color: horarioProvider
-                                                                                .obtenerColorMateria(
-                                                                                  dia,
-                                                                                  hora,
-                                                                                )
-                                                                                .withOpacity(
-                                                                                  0.8,
-                                                                                ),
-                                                                            borderRadius: BorderRadius.circular(
-                                                                              6,
-                                                                            ),
-                                                                          ),
-                                                                          child: Text(
-                                                                            materia.aula,
-                                                                            style: const TextStyle(
-                                                                              fontSize: 7,
-                                                                              color: Colors.white,
-                                                                              fontWeight: FontWeight.w500,
-                                                                            ),
-                                                                            textAlign:
-                                                                                TextAlign.center,
-                                                                          ),
-                                                                        ),
-                                                                      ],
-                                                                      if (materia
-                                                                              .profesor !=
-                                                                          'Sin profesor') ...[
-                                                                        const SizedBox(
-                                                                          height:
-                                                                              2,
-                                                                        ),
-                                                                        Text(
-                                                                          materia
-                                                                              .profesor,
-                                                                          style: TextStyle(
-                                                                            fontSize:
-                                                                                7,
-                                                                            color:
-                                                                                themeProvider.secondaryTextColor,
-                                                                            fontStyle:
-                                                                                FontStyle.italic,
-                                                                          ),
-                                                                          textAlign:
-                                                                              TextAlign.center,
-                                                                          maxLines:
-                                                                              1,
-                                                                          overflow:
-                                                                              TextOverflow.ellipsis,
-                                                                        ),
-                                                                      ],
-                                                                    ],
-                                                                  )
-                                                                : Center(
-                                                                    child: Container(
-                                                                      padding:
-                                                                          const EdgeInsets.all(
+                                                                    blurRadius:
+                                                                        4,
+                                                                    spreadRadius:
+                                                                        1,
+                                                                  ),
+                                                                ]
+                                                              : null,
+                                                        ),
+                                                        child: isRecreo
+                                                            ? Center(
+                                                                child: Container(
+                                                                  padding:
+                                                                      const EdgeInsets.symmetric(
+                                                                        horizontal:
                                                                             8,
+                                                                        vertical:
+                                                                            4,
+                                                                      ),
+                                                                  decoration: BoxDecoration(
+                                                                    color:
+                                                                        themeProvider
+                                                                            .isDarkMode
+                                                                        ? const Color(
+                                                                            0xFF34495E,
+                                                                          )
+                                                                        : const Color(
+                                                                            0xFFFFCC02,
                                                                           ),
-                                                                      decoration: BoxDecoration(
-                                                                        color:
-                                                                            themeProvider.isDarkMode
-                                                                            ? const Color(
-                                                                                0xFF34495E,
-                                                                              ).withOpacity(
-                                                                                0.5,
-                                                                              )
-                                                                            : Colors.grey.withOpacity(
-                                                                                0.1,
-                                                                              ),
-                                                                        borderRadius:
-                                                                            BorderRadius.circular(
-                                                                              20,
+                                                                    borderRadius:
+                                                                        BorderRadius.circular(
+                                                                          12,
+                                                                        ),
+                                                                  ),
+                                                                  child: Text(
+                                                                    'RECREO',
+                                                                    style: TextStyle(
+                                                                      fontSize:
+                                                                          8,
+                                                                      fontWeight:
+                                                                          FontWeight
+                                                                              .bold,
+                                                                      color:
+                                                                          themeProvider
+                                                                              .isDarkMode
+                                                                          ? Colors.white
+                                                                          : const Color(
+                                                                              0xFF2C3E50,
                                                                             ),
-                                                                      ),
-                                                                      child: Icon(
-                                                                        Icons
-                                                                            .add_rounded,
-                                                                        size:
-                                                                            18,
-                                                                        color: themeProvider
-                                                                            .secondaryTextColor,
-                                                                      ),
                                                                     ),
                                                                   ),
-                                                          ),
-                                                        ),
+                                                                ),
+                                                              )
+                                                            : Material(
+                                                                color: Colors
+                                                                    .transparent,
+                                                                child: InkWell(
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        8,
+                                                                      ),
+                                                                  onTap: () =>
+                                                                      _mostrarDialogoAgregarMateria(
+                                                                        HorarioService.canonicalDia(
+                                                                          dia,
+                                                                        ),
+                                                                        hora,
+                                                                      ),
+                                                                  onLongPress:
+                                                                      tieneMateria
+                                                                      ? () async {
+                                                                          final confirm =
+                                                                              await showDialog<
+                                                                                bool
+                                                                              >(
+                                                                                context: context,
+                                                                                builder:
+                                                                                    (
+                                                                                      context,
+                                                                                    ) => AlertDialog(
+                                                                                      shape: RoundedRectangleBorder(
+                                                                                        borderRadius: BorderRadius.circular(
+                                                                                          15,
+                                                                                        ),
+                                                                                      ),
+                                                                                      title: const Row(
+                                                                                        children: [
+                                                                                          Icon(
+                                                                                            Icons.delete_outline,
+                                                                                            color: Colors.red,
+                                                                                            size: 24,
+                                                                                          ),
+                                                                                          SizedBox(
+                                                                                            width: 8,
+                                                                                          ),
+                                                                                          Text(
+                                                                                            'Eliminar materia',
+                                                                                          ),
+                                                                                        ],
+                                                                                      ),
+                                                                                      content: Text(
+                                                                                        '¿Eliminar ${materia.nombre}?',
+                                                                                      ),
+                                                                                      actions: [
+                                                                                        TextButton(
+                                                                                          onPressed: () => Navigator.pop(
+                                                                                            context,
+                                                                                            false,
+                                                                                          ),
+                                                                                          child: const Text(
+                                                                                            'Cancelar',
+                                                                                          ),
+                                                                                        ),
+                                                                                        ElevatedButton(
+                                                                                          onPressed: () => Navigator.pop(
+                                                                                            context,
+                                                                                            true,
+                                                                                          ),
+                                                                                          style: ElevatedButton.styleFrom(
+                                                                                            backgroundColor: Colors.red,
+                                                                                          ),
+                                                                                          child: const Text(
+                                                                                            'Eliminar',
+                                                                                            style: TextStyle(
+                                                                                              color: Colors.white,
+                                                                                            ),
+                                                                                          ),
+                                                                                        ),
+                                                                                      ],
+                                                                                    ),
+                                                                              );
+                                                                          if (confirm ==
+                                                                              true) {
+                                                                            horarioProvider.removerMateria(
+                                                                              dia: HorarioService.canonicalDia(
+                                                                                dia,
+                                                                              ),
+                                                                              hora: hora,
+                                                                            );
+                                                                            _actualizarWidget();
+                                                                          }
+                                                                        }
+                                                                      : null,
+                                                                  child: Container(
+                                                                    padding:
+                                                                        const EdgeInsets.all(
+                                                                          6,
+                                                                        ),
+                                                                    child:
+                                                                        tieneMateria
+                                                                        ? Column(
+                                                                            mainAxisAlignment:
+                                                                                MainAxisAlignment.center,
+                                                                            crossAxisAlignment:
+                                                                                CrossAxisAlignment.center,
+                                                                            children: [
+                                                                              Text(
+                                                                                materia.nombre,
+                                                                                style: TextStyle(
+                                                                                  fontSize: 9,
+                                                                                  fontWeight: FontWeight.w600,
+                                                                                  color: themeProvider.primaryTextColor,
+                                                                                ),
+                                                                                textAlign: TextAlign.center,
+                                                                                overflow: TextOverflow.ellipsis,
+                                                                                maxLines: 2,
+                                                                              ),
+                                                                              if (materia.aula !=
+                                                                                  'Sin aula') ...[
+                                                                                const SizedBox(
+                                                                                  height: 2,
+                                                                                ),
+                                                                                Container(
+                                                                                  padding: const EdgeInsets.symmetric(
+                                                                                    horizontal: 4,
+                                                                                    vertical: 1,
+                                                                                  ),
+                                                                                  decoration: BoxDecoration(
+                                                                                    color: horarioProvider
+                                                                                        .obtenerColorMateria(
+                                                                                          dia,
+                                                                                          hora,
+                                                                                        )
+                                                                                        .withOpacity(
+                                                                                          0.8,
+                                                                                        ),
+                                                                                    borderRadius: BorderRadius.circular(
+                                                                                      6,
+                                                                                    ),
+                                                                                  ),
+                                                                                  child: Text(
+                                                                                    materia.aula,
+                                                                                    style: const TextStyle(
+                                                                                      fontSize: 7,
+                                                                                      color: Colors.white,
+                                                                                      fontWeight: FontWeight.w500,
+                                                                                    ),
+                                                                                    textAlign: TextAlign.center,
+                                                                                  ),
+                                                                                ),
+                                                                              ],
+                                                                              if (materia.profesor !=
+                                                                                  'Sin profesor') ...[
+                                                                                const SizedBox(
+                                                                                  height: 2,
+                                                                                ),
+                                                                                Text(
+                                                                                  materia.profesor,
+                                                                                  style: TextStyle(
+                                                                                    fontSize: 7,
+                                                                                    color: themeProvider.secondaryTextColor,
+                                                                                    fontStyle: FontStyle.italic,
+                                                                                  ),
+                                                                                  textAlign: TextAlign.center,
+                                                                                  maxLines: 1,
+                                                                                  overflow: TextOverflow.ellipsis,
+                                                                                ),
+                                                                              ],
+                                                                            ],
+                                                                          )
+                                                                        : Center(
+                                                                            child: Container(
+                                                                              padding: const EdgeInsets.all(
+                                                                                8,
+                                                                              ),
+                                                                              decoration: BoxDecoration(
+                                                                                color: themeProvider.isDarkMode
+                                                                                    ? const Color(
+                                                                                        0xFF34495E,
+                                                                                      ).withOpacity(
+                                                                                        0.5,
+                                                                                      )
+                                                                                    : Colors.grey.withOpacity(
+                                                                                        0.1,
+                                                                                      ),
+                                                                                borderRadius: BorderRadius.circular(
+                                                                                  20,
+                                                                                ),
+                                                                              ),
+                                                                              child: Icon(
+                                                                                Icons.add_rounded,
+                                                                                size: 18,
+                                                                                color: themeProvider.secondaryTextColor,
+                                                                              ),
+                                                                            ),
+                                                                          ),
+                                                                  ),
+                                                                ),
+                                                              ),
                                                       ),
+                                                    );
+                                                  }),
+                                                ],
                                               ),
                                             );
-                                          }),
-                                        ],
-                                      ),
-                                    );
-                                  }).toList(),
+                                          })
+                                          .toList(),
                                 ),
                               ),
                             ),

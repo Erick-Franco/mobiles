@@ -680,14 +680,14 @@ class _SettingsScreenState extends State<SettingsScreen>
                             _buildSettingsCard(
                               icon: Icons.info_rounded,
                               title: AppLocalizations.of(context)!.about,
-                              subtitle: AppLocalizations.of(context)!.version_label('1.1.9'),
+                              subtitle: AppLocalizations.of(context)!.version_label('1.0'),
                               gradientColors:
                                   themeProvider.iconGradientColors['about']!,
                               onTap: () {
                                 showAboutDialog(
                                   context: context,
                                   applicationName: 'Mi Calendario',
-                                  applicationVersion: '1.1.9',
+                                  applicationVersion: '1.0',
                                   applicationIcon: Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(

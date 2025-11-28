@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/horario.dart';
 import '../providers/theme_provider.dart';
 import '../providers/horario_provider.dart';
+import 'dialogo_configurar_horas.dart';
 
 class DialogoCrearHorario extends StatefulWidget {
   const DialogoCrearHorario({super.key});
@@ -16,6 +17,7 @@ class _DialogoCrearHorarioState extends State<DialogoCrearHorario> {
   final TextEditingController _nombreController = TextEditingController();
   TipoHorario _tipoSeleccionado = TipoHorario.escolar;
   bool _isLoading = false;
+  List<String>? _horasPersonalizadas;
 
   @override
   void dispose() {
@@ -34,6 +36,21 @@ class _DialogoCrearHorarioState extends State<DialogoCrearHorario> {
       return;
     }
 
+    // Validar que si es personalizado, tenga horas configuradas
+    if (_tipoSeleccionado == TipoHorario.personalizado) {
+      if (_horasPersonalizadas == null || _horasPersonalizadas!.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Por favor configura las horas del horario personalizado',
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+    }
+
     setState(() {
       _isLoading = true;
     });
@@ -42,6 +59,7 @@ class _DialogoCrearHorarioState extends State<DialogoCrearHorario> {
     final success = await horarioProvider.crearHorario(
       tipoHorario: _tipoSeleccionado,
       nombre: _nombreController.text.trim(),
+      horasPersonalizadas: _horasPersonalizadas,
     );
 
     if (mounted) {
@@ -180,6 +198,9 @@ class _DialogoCrearHorarioState extends State<DialogoCrearHorario> {
                     case TipoHorario.universidad:
                       descripcion = '7 bloques • 7:00 - 18:40';
                       break;
+                    case TipoHorario.personalizado:
+                      descripcion = 'Configura tus propias horas';
+                      break;
                   }
 
                   return Padding(
@@ -254,6 +275,56 @@ class _DialogoCrearHorarioState extends State<DialogoCrearHorario> {
                     ),
                   );
                 }),
+                // Botón para configurar horas si es personalizado
+                if (_tipoSeleccionado == TipoHorario.personalizado) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final horas = await showDialog<List<String>>(
+                        context: context,
+                        builder: (context) => DialogoConfigurarHoras(
+                          horasIniciales: _horasPersonalizadas,
+                        ),
+                      );
+
+                      if (horas != null) {
+                        setState(() {
+                          _horasPersonalizadas = horas;
+                        });
+                      }
+                    },
+                    icon: Icon(
+                      _horasPersonalizadas != null &&
+                              _horasPersonalizadas!.isNotEmpty
+                          ? Icons.check_circle
+                          : Icons.access_time,
+                      color: themeProvider.isDarkMode
+                          ? const Color(0xFF6C757D)
+                          : Colors.purpleAccent,
+                    ),
+                    label: Text(
+                      _horasPersonalizadas != null &&
+                              _horasPersonalizadas!.isNotEmpty
+                          ? 'Horas configuradas (${_horasPersonalizadas!.length})'
+                          : 'Configurar Horas',
+                      style: TextStyle(
+                        color: themeProvider.isDarkMode
+                            ? const Color(0xFF6C757D)
+                            : Colors.purpleAccent,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(
+                        color: themeProvider.isDarkMode
+                            ? const Color(0xFF6C757D)
+                            : Colors.purpleAccent,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

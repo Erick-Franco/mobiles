@@ -1,0 +1,264 @@
+// Código temporal para el menú de opciones con la corrección del context
+// Este código debe ir después del badge "Activo" en home_screen.dart
+
+const SizedBox(width: 8),
+PopupMenuButton<String>(
+  icon: Icon(
+    Icons.more_vert,
+    color: themeProvider.dialogSecondaryTextColor,
+  ),
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(12),
+  ),
+  color: themeProvider.dialogBackgroundColor,
+  onSelected: (value) async {
+    // Guardar referencia al messenger ANTES de cerrar el bottom sheet
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+
+    if (value == 'editar') {
+      final result = await showDialog(
+        context: context,
+        builder: (context) => DialogoEditarHorario(
+          horario: horario,
+        ),
+      );
+      if (result == true) {
+        await horarioProvider.cargarTodosLosHorarios();
+      }
+    } else if (value == 'editar_horas') {
+      // Primero activar el horario si no está activo
+      if (!isActive) {
+        await HorarioService.activarHorario(horario.id);
+        await horarioProvider.cargarHorarioActivo();
+      }
+      
+      // Mostrar diálogo de editar horas
+      final result = await showDialog(
+        context: context,
+        builder: (context) => const DialogoEditarHoras(),
+      );
+      
+      if (result == true) {
+        await horarioProvider.cargarTodosLosHorarios();
+      }
+    } else if (value == 'duplicar') {
+      final nombreController = TextEditingController(
+        text: '${horario.nombre} (Copia)',
+      );
+      
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: themeProvider.dialogBackgroundColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            'Duplicar Horario',
+            style: TextStyle(
+              color: themeProvider.dialogTextColor,
+            ),
+          ),
+          content: TextField(
+            controller: nombreController,
+            style: TextStyle(
+              color: themeProvider.dialogTextColor,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Nombre del nuevo horario',
+              labelStyle: TextStyle(
+                color: themeProvider.dialogSecondaryTextColor,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(
+                'Cancelar',
+                style: TextStyle(
+                  color: themeProvider.dialogSecondaryTextColor,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: themeProvider.isDarkMode
+                    ? const Color(0xFF6C757D)
+                    : Colors.purpleAccent,
+              ),
+              child: const Text(
+                'Duplicar',
+                style: TextStyle(
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed == true) {
+        final success = await horarioProvider.duplicarHorario(
+          horarioId: horario.id,
+          nuevoNombre: nombreController.text.trim(),
+        );
+        
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              success
+                  ? 'Horario duplicado exitosamente'
+                  : 'Error al duplicar horario',
+            ),
+            backgroundColor: success ? Colors.green : Colors.red,
+          ),
+        );
+      }
+      nombreController.dispose();
+    } else if (value == 'eliminar') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: themeProvider.dialogBackgroundColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            'Eliminar Horario',
+            style: TextStyle(
+              color: themeProvider.dialogTextColor,
+            ),
+          ),
+          content: Text(
+            '¿Estás seguro de eliminar "${horario.nombre}"?',
+            style: TextStyle(
+              color: themeProvider.dialogSecondaryTextColor,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(
+                'Cancelar',
+                style: TextStyle(
+                  color: themeProvider.dialogSecondaryTextColor,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+              ),
+              child: const Text(
+                'Eliminar',
+                style: TextStyle(
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmed == true) {
+        final success = await horarioProvider.eliminarHorario(horario.id);
+        
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              success
+                  ? 'Horario eliminado'
+                  : 'Error al eliminar horario',
+            ),
+            backgroundColor: success ? Colors.green : Colors.red,
+          ),
+        );
+      }
+    }
+  },
+  itemBuilder: (context) => [
+    PopupMenuItem(
+      value: 'editar',
+      child: Row(
+        children: [
+          Icon(
+            Icons.edit,
+            size: 20,
+            color: themeProvider.dialogTextColor,
+          ),
+          const SizedBox(width: 12),
+          Text(
+            'Editar',
+            style: TextStyle(
+              color: themeProvider.dialogTextColor,
+            ),
+          ),
+        ],
+      ),
+    ),
+    PopupMenuItem(
+      value: 'editar_horas',
+      child: Row(
+        children: [
+          Icon(
+            Icons.access_time,
+            size: 20,
+            color: themeProvider.dialogTextColor,
+          ),
+          const SizedBox(width: 12),
+          Text(
+            'Editar Horas',
+            style: TextStyle(
+              color: themeProvider.dialogTextColor,
+            ),
+          ),
+        ],
+      ),
+    ),
+    PopupMenuItem(
+      value: 'duplicar',
+      child: Row(
+        children: [
+          Icon(
+            Icons.content_copy,
+            size: 20,
+            color: themeProvider.dialogTextColor,
+          ),
+          const SizedBox(width: 12),
+          Text(
+            'Duplicar',
+            style: TextStyle(
+              color: themeProvider.dialogTextColor,
+            ),
+          ),
+        ],
+      ),
+    ),
+    PopupMenuItem(
+      value: 'eliminar',
+      child: Row(
+        children: [
+          const Icon(
+            Icons.delete,
+            size: 20,
+            color: Colors.red,
+          ),
+          const SizedBox(width: 12),
+          Text(
+            'Eliminar',
+            style: TextStyle(
+              color: Colors.red,
+            ),
+          ),
+        ],
+      ),
+    ),
+  ],
+),

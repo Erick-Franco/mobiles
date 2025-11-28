@@ -435,6 +435,8 @@ class _HorarioPreviewScreenState extends State<HorarioPreviewScreen> {
         return 'Colegio';
       case TipoHorario.universidad:
         return 'Universidad';
+      case TipoHorario.personalizado:
+        return 'Personalizado';
     }
   }
 }

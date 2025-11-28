@@ -89,6 +89,7 @@ class HorarioProvider extends ChangeNotifier {
   Future<bool> crearHorario({
     required TipoHorario tipoHorario,
     required String nombre,
+    List<String>? horasPersonalizadas,
   }) async {
     print('🆕 Creando horario: $nombre ($tipoHorario)');
     _setLoading(true);
@@ -97,6 +98,7 @@ class HorarioProvider extends ChangeNotifier {
       final horarioId = await HorarioService.crearHorario(
         tipoHorario: tipoHorario,
         nombre: nombre,
+        horasPersonalizadas: horasPersonalizadas,
       );
 
       print('✅ Horario creado con ID: $horarioId');
@@ -282,9 +284,98 @@ class HorarioProvider extends ChangeNotifier {
     }
   }
 
+  /// Actualizar las horas de un horario
+  Future<bool> actualizarHorasHorario({
+    required List<String> nuevasHoras,
+  }) async {
+    if (_horarioActivo == null) {
+      _setError('No hay horario activo');
+      return false;
+    }
+
+    print('🕐 Actualizando horas del horario: ${_horarioActivo!.id}');
+    _setLoading(true);
+
+    try {
+      await HorarioService.actualizarHorasHorario(
+        horarioId: _horarioActivo!.id,
+        nuevasHoras: nuevasHoras,
+      );
+
+      await cargarHorarioActivo();
+      _clearError();
+      print('✅ Horas actualizadas exitosamente');
+      return true;
+    } catch (e, stackTrace) {
+      print('❌ Error al actualizar horas: $e');
+      print('📍 Stack trace: $stackTrace');
+      _setError('Error al actualizar horas: $e');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Actualizar el nombre de un horario
+  Future<bool> actualizarNombreHorario({
+    required String horarioId,
+    required String nuevoNombre,
+  }) async {
+    print('✏️ Actualizando nombre del horario: $horarioId');
+    _setLoading(true);
+
+    try {
+      await HorarioService.actualizarNombreHorario(
+        horarioId: horarioId,
+        nuevoNombre: nuevoNombre,
+      );
+
+      // Recargar horarios
+      await cargarHorarioActivo();
+      await cargarTodosLosHorarios();
+
+      _clearError();
+      print('✅ Nombre actualizado exitosamente');
+      return true;
+    } catch (e, stackTrace) {
+      print('❌ Error al actualizar nombre: $e');
+      print('📍 Stack trace: $stackTrace');
+      _setError('Error al actualizar nombre: $e');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Eliminar un horario
+  Future<bool> eliminarHorario(String horarioId) async {
+    print('🗑️ Eliminando horario: $horarioId');
+    _setLoading(true);
+
+    try {
+      final esActivo = _horarioActivo?.id == horarioId;
+      await HorarioService.eliminarHorario(horarioId);
+
+      if (esActivo) {
+        await cargarHorarioActivo();
+      }
+
+      _clearError();
+      print('✅ Horario eliminado exitosamente');
+      return true;
+    } catch (e, stackTrace) {
+      print('❌ Error al eliminar horario: $e');
+      print('📍 Stack trace: $stackTrace');
+      _setError('Error al eliminar horario: $e');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   /// Activar un horario específico (OPTIMIZADO)
   Future<bool> activarHorario(String horarioId) async {
-    print('🔄 INICIO - Activando horario: $horarioId');
+    print('� INICIO - Activando horario: $horarioId');
     _setLoading(true);
 
     try {
@@ -308,30 +399,6 @@ class HorarioProvider extends ChangeNotifier {
     } finally {
       print('🏁 FIN - Proceso completado');
       _setLoading(false);
-    }
-  }
-
-  /// Eliminar un horario
-  Future<bool> eliminarHorario(String horarioId) async {
-    print('🗑️ Eliminando horario: $horarioId');
-
-    try {
-      await HorarioService.eliminarHorario(horarioId);
-
-      if (_horarioActivo?.id == horarioId) {
-        _horarioActivo = null;
-        print('🔄 Horario activo limpiado porque fue eliminado');
-      }
-
-      await cargarTodosLosHorarios();
-      _clearError();
-      print('✅ Horario eliminado exitosamente');
-      return true;
-    } catch (e, stackTrace) {
-      print('❌ Error al eliminar horario: $e');
-      print('📍 Stack trace: $stackTrace');
-      _setError('Error al eliminar horario: $e');
-      return false;
     }
   }
 

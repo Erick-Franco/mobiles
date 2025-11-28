@@ -61,15 +61,7 @@ class HorarioService {
     ];
 
     // Japonés
-    final diasJa = [
-      '月曜日',
-      '火曜日',
-      '水曜日',
-      '木曜日',
-      '金曜日',
-      '土曜日',
-      '日曜日',
-    ];
+    final diasJa = ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日'];
 
     // Alemán
     final diasDe = [
@@ -162,7 +154,9 @@ class HorarioService {
       'Domingo',
     ];
     final canon = _toCanonicalDia(dia);
-    final idx = diasEsp.indexWhere((d) => d.toLowerCase() == canon.toLowerCase());
+    final idx = diasEsp.indexWhere(
+      (d) => d.toLowerCase() == canon.toLowerCase(),
+    );
     return idx;
   }
 
@@ -209,6 +203,7 @@ class HorarioService {
   static Future<String> crearHorario({
     required TipoHorario tipoHorario,
     required String nombre,
+    List<String>? horasPersonalizadas,
   }) async {
     print('🆕 HorarioService: Creando horario $nombre ($tipoHorario)');
 
@@ -218,16 +213,63 @@ class HorarioService {
       // Desactivar otros horarios activos
       await _desactivarHorariosActivos();
 
+      // Determinar las horas según el tipo de horario
+      List<String> horas;
+
+      if (tipoHorario == TipoHorario.personalizado) {
+        if (horasPersonalizadas == null || horasPersonalizadas.isEmpty) {
+          throw Exception(
+            'Se requieren horas personalizadas para horario personalizado',
+          );
+        }
+        horas = horasPersonalizadas;
+      } else {
+        // Horas predefinidas según el tipo
+        horas = _obtenerHorasPredefinidas(tipoHorario);
+      }
+
+      print('📊 Generando slots con ${horas.length} horas');
+
+      // Generar slots vacíos para todos los días y horas
+      final slots = <SlotHorario>[];
+      final diasSemana = [
+        'Lunes',
+        'Martes',
+        'Miércoles',
+        'Jueves',
+        'Viernes',
+        'Sábado',
+        'Domingo',
+      ];
+
+      for (final dia in diasSemana) {
+        for (final hora in horas) {
+          slots.add(
+            SlotHorario(
+              dia: dia,
+              hora: hora,
+              materiaId: null, // Sin materia asignada inicialmente
+              fechaActualizacion: DateTime.now(),
+            ),
+          );
+        }
+      }
+
+      print('✅ ${slots.length} slots generados');
+
       final horario = HorarioCompleto(
         id: '', // Se asignará automáticamente
         userId: _currentUserId!,
         tipoHorario: tipoHorario,
         nombre: nombre,
         materias: {},
-        slots: [],
+        slots: slots,
         fechaCreacion: DateTime.now(),
         fechaActualizacion: DateTime.now(),
         esActivo: true,
+        horasPersonalizadas: tipoHorario == TipoHorario.personalizado
+            ? horasPersonalizadas
+            : null,
       );
 
       print('📝 Guardando horario en Firestore...');
@@ -242,6 +284,45 @@ class HorarioService {
       print('❌ Error al crear horario: $e');
       print('📍 Stack trace: $stackTrace');
       rethrow;
+    }
+  }
+
+  /// Obtener horas predefinidas según el tipo de horario
+  static List<String> _obtenerHorasPredefinidas(TipoHorario tipo) {
+    switch (tipo) {
+      case TipoHorario.escolar:
+        return [
+          '8:00 - 8:45',
+          '8:45 - 9:30',
+          '9:30 - 10:15',
+          '10:15 - 11:00',
+          '11:00 - 11:45',
+          '11:45 - 12:30',
+          '12:30 - 13:15',
+        ];
+      case TipoHorario.colegio:
+        return [
+          '7:30 - 8:20',
+          '8:20 - 9:10',
+          '9:10 - 10:00',
+          '10:00 - 10:50',
+          '10:50 - 11:40',
+          '11:40 - 12:30',
+          '12:30 - 13:20',
+          '13:20 - 14:10',
+        ];
+      case TipoHorario.universidad:
+        return [
+          '7:00 - 8:40',
+          '8:40 - 10:20',
+          '10:20 - 12:00',
+          '12:00 - 13:40',
+          '13:40 - 15:20',
+          '15:20 - 17:00',
+          '17:00 - 18:40',
+        ];
+      case TipoHorario.personalizado:
+        return []; // Se deben proporcionar horas personalizadas
     }
   }
 
@@ -274,12 +355,14 @@ class HorarioService {
       // Normalizar días en los slots cargados
       horario = horario.copyWith(
         slots: horario.slots
-            .map((s) => SlotHorario(
-                  dia: canonicalDia(s.dia),
-                  hora: s.hora,
-                  materiaId: s.materiaId,
-                  fechaActualizacion: s.fechaActualizacion,
-                ))
+            .map(
+              (s) => SlotHorario(
+                dia: canonicalDia(s.dia),
+                hora: s.hora,
+                materiaId: s.materiaId,
+                fechaActualizacion: s.fechaActualizacion,
+              ),
+            )
             .toList(),
       );
 
@@ -315,12 +398,14 @@ class HorarioService {
         var h = HorarioCompleto.fromJson(doc.data() as Map<String, dynamic>);
         h = h.copyWith(
           slots: h.slots
-              .map((s) => SlotHorario(
-                    dia: canonicalDia(s.dia),
-                    hora: s.hora,
-                    materiaId: s.materiaId,
-                    fechaActualizacion: s.fechaActualizacion,
-                  ))
+              .map(
+                (s) => SlotHorario(
+                  dia: canonicalDia(s.dia),
+                  hora: s.hora,
+                  materiaId: s.materiaId,
+                  fechaActualizacion: s.fechaActualizacion,
+                ),
+              )
               .toList(),
         );
         return h;
@@ -514,6 +599,108 @@ class HorarioService {
     }
   }
 
+  /// Actualizar las horas de un horario
+  static Future<void> actualizarHorasHorario({
+    required String horarioId,
+    required List<String> nuevasHoras,
+  }) async {
+    print('🕐 HorarioService: Actualizando horas del horario $horarioId');
+    _validateUser();
+
+    try {
+      final horarioRef = _horariosCollection.doc(horarioId);
+
+      await _firestore.runTransaction((transaction) async {
+        final horarioSnapshot = await transaction.get(horarioRef);
+
+        if (!horarioSnapshot.exists) {
+          throw Exception('Horario no encontrado: $horarioId');
+        }
+
+        final horarioData = horarioSnapshot.data() as Map<String, dynamic>;
+        final horario = HorarioCompleto.fromJson(horarioData);
+
+        print('📝 Procesando horario: ${horario.nombre}');
+        print(
+          '📊 Horas actuales: ${horario.slots.map((s) => s.hora).toSet().toList()}',
+        );
+        print('📊 Nuevas horas: $nuevasHoras');
+
+        // Crear nuevos slots basados en las nuevas horas
+        final nuevosSlots = <SlotHorario>[];
+        final diasSemana = [
+          'Lunes',
+          'Martes',
+          'Miércoles',
+          'Jueves',
+          'Viernes',
+          'Sábado',
+          'Domingo',
+        ];
+
+        // Para cada día y cada nueva hora, crear o preservar el slot
+        for (final dia in diasSemana) {
+          for (final hora in nuevasHoras) {
+            // Buscar si existe un slot con este día y hora
+            final slotExistente = horario.slots.firstWhere(
+              (s) => s.dia == dia && s.hora == hora,
+              orElse: () => SlotHorario(dia: dia, hora: hora),
+            );
+
+            // Agregar el slot (preservando la materia si existe)
+            nuevosSlots.add(
+              SlotHorario(
+                dia: dia,
+                hora: hora,
+                materiaId: slotExistente.materiaId,
+                fechaActualizacion: DateTime.now(),
+              ),
+            );
+          }
+        }
+
+        final horarioActualizado = horario.copyWith(
+          slots: nuevosSlots,
+          fechaActualizacion: DateTime.now(),
+          horasPersonalizadas: nuevasHoras,
+          tipoHorario: TipoHorario.personalizado,
+        );
+
+        transaction.update(horarioRef, horarioActualizado.toJson());
+        print('✅ Horas actualizadas exitosamente');
+        print('📊 Total de slots: ${nuevosSlots.length}');
+      });
+    } catch (e, stackTrace) {
+      print('❌ Error al actualizar horas: $e');
+      print('📍 Stack trace: $stackTrace');
+      rethrow;
+    }
+  }
+
+  /// Actualizar el nombre de un horario
+  static Future<void> actualizarNombreHorario({
+    required String horarioId,
+    required String nuevoNombre,
+  }) async {
+    print('✏️ HorarioService: Actualizando nombre del horario $horarioId');
+    _validateUser();
+
+    try {
+      final horarioRef = _horariosCollection.doc(horarioId);
+
+      await horarioRef.update({
+        'nombre': nuevoNombre,
+        'fechaActualizacion': DateTime.now().toIso8601String(),
+      });
+
+      print('✅ Nombre actualizado exitosamente');
+    } catch (e, stackTrace) {
+      print('❌ Error al actualizar nombre: $e');
+      print('📍 Stack trace: $stackTrace');
+      rethrow;
+    }
+  }
+
   /// Activar un horario específico
   static Future<void> activarHorario(String horarioId) async {
     print('🔄 HorarioService: Activando horario $horarioId');
@@ -622,12 +809,14 @@ class HorarioService {
 
             horario = horario.copyWith(
               slots: horario.slots
-                  .map((s) => SlotHorario(
-                        dia: canonicalDia(s.dia),
-                        hora: s.hora,
-                        materiaId: s.materiaId,
-                        fechaActualizacion: s.fechaActualizacion,
-                      ))
+                  .map(
+                    (s) => SlotHorario(
+                      dia: canonicalDia(s.dia),
+                      hora: s.hora,
+                      materiaId: s.materiaId,
+                      fechaActualizacion: s.fechaActualizacion,
+                    ),
+                  )
                   .toList(),
             );
 
